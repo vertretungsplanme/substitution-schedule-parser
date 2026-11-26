@@ -317,6 +317,9 @@ public class SubstitutionScheduleDay implements Cloneable {
      * Get a string representation of the day, using different wording depending on the type. Useful for debugging
      * (console output).
      *
+     * The substitutions are ordered by start time if the source provides explicit lesson times, otherwise by lesson
+     * (as before). Within the start time ordering, substitutions without a time come last and keep the lesson order.
+     *
      * @param type the type of the {@link SubstitutionSchedule}. Affects the format in which the single
      *             {@link Substitution}s are output
      * @return a string representation of this day
@@ -336,6 +339,18 @@ public class SubstitutionScheduleDay implements Cloneable {
         List<Substitution> sortedSubstitutions = new ArrayList<>(substitutions);
         Collections.sort(sortedSubstitutions, new Comparator<Substitution>() {
             @Override public int compare(Substitution o1, Substitution o2) {
+                String startTime1 = trimToNull(o1.getStartTime());
+                String startTime2 = trimToNull(o2.getStartTime());
+                if (startTime1 != null || startTime2 != null) {
+                    // Sort by start time; substitutions without a time come last, in their previous lesson order.
+                    if (startTime1 == null) return 1;
+                    if (startTime2 == null) return -1;
+                    // Plain string comparison: for the zero-padded "HH:mm[:ss]" the sources deliver, this is the
+                    // correct chronological order. NaturalOrderComparator must not be used here - it skips leading
+                    // zeros, which makes it compare "09:45:00" before "09:00:00".
+                    int byStartTime = startTime1.compareTo(startTime2);
+                    if (byStartTime != 0) return byStartTime;
+                }
                 return new NaturalOrderComparator().compare(o1.getLesson(), o2.getLesson());
             }
         });
@@ -345,6 +360,16 @@ public class SubstitutionScheduleDay implements Cloneable {
         for (String message : messages) builder.append(message).append("\n");
 
         return builder.toString();
+    }
+
+    /**
+     * @param time a possibly unset or blank start time
+     * @return the trimmed time, or {@code null} if it is unset or blank
+     */
+    private static String trimToNull(String time) {
+        if (time == null) return null;
+        String trimmed = time.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     @Override

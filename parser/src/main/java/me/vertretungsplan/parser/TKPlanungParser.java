@@ -131,6 +131,9 @@ public class TKPlanungParser extends BaseParser {
                 substitution.setDesc(change.optString("description"));
             }
 
+            substitution.setStartTime(change.getString("startTime"));
+            substitution.setEndTime(change.getString("endTime"));
+
             substitutionScheduleDay.addSubstitution(substitution);
             substitutionSchedule.addDay(substitutionScheduleDay);
         }

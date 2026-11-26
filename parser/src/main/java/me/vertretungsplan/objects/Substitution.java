@@ -17,6 +17,16 @@ import java.util.Set;
 
 /**
  * Represents one substitution on a {@link SubstitutionSchedule}
+ *
+ * <p>The optional {@link #getStartTime() start}/{@link #getEndTime() end time} are part of
+ * {@link #equals(Object)}, {@link #hashCode()} and the {@code equalsExcluding*} methods: a change of the
+ * time alone is therefore detected by equality, and substitutions that differ only in their times are no
+ * longer merged by {@link SubstitutionScheduleDay#addSubstitution(Substitution)}.
+ *
+ * <p>Migration note for consumers that compare schedules: as soon as a source starts delivering times,
+ * the substitutions of the previously stored schedule (without a time) compare as edited. The first
+ * update after such a change therefore reports every substitution of the affected schedules as changed
+ * (the server turns that into a single, large diff plus push).
  */
 public class Substitution implements Cloneable {
 
@@ -33,6 +43,8 @@ public class Substitution implements Cloneable {
     private String color;
     private String substitutionFrom;
     private String teacherTo;
+    private String startTime;
+    private String endTime;
 
     public Substitution() {
         classes = new HashSet<>();
@@ -60,6 +72,8 @@ public class Substitution implements Cloneable {
         this.color = substitution.color;
         this.substitutionFrom = substitution.substitutionFrom;
         this.teacherTo = substitution.teacherTo;
+        this.startTime = substitution.startTime;
+        this.endTime = substitution.endTime;
     }
 
     /**
@@ -396,6 +410,48 @@ public class Substitution implements Cloneable {
     }
 
     /**
+     * Get the start time of this substitution, if the source provides explicit lesson times.
+     *
+     * Optional: {@code null} when the source gives no time (most schools only provide the lesson
+     * number). The format is free-form and defined by the parser that fills it, e.g. {@code "08:00"}.
+     *
+     * @return the start time
+     */
+    public String getStartTime() {
+        return startTime;
+    }
+
+    /**
+     * Set the start time of this substitution. Optional.
+     *
+     * @param startTime the start time to set
+     */
+    public void setStartTime(String startTime) {
+        this.startTime = startTime;
+    }
+
+    /**
+     * Get the end time of this substitution, if the source provides explicit lesson times.
+     *
+     * Optional: {@code null} when the source gives no time (most schools only provide the lesson
+     * number). The format is free-form and defined by the parser that fills it, e.g. {@code "08:45"}.
+     *
+     * @return the end time
+     */
+    public String getEndTime() {
+        return endTime;
+    }
+
+    /**
+     * Set the end time of this substitution. Optional.
+     *
+     * @param endTime the end time to set
+     */
+    public void setEndTime(String endTime) {
+        this.endTime = endTime;
+    }
+
+    /**
      * Check if this substitution equals another one, but excluding the type.
      *
      * @param o the substitution (or other object) to compare
@@ -419,7 +475,9 @@ public class Substitution implements Cloneable {
                 .append(previousRoom, that.previousRoom)
                 .append(getDesc(), that.getDesc())
                 .append(substitutionFrom, that.substitutionFrom)
-                .append(teacherTo, that.teacherTo).isEquals();
+                .append(teacherTo, that.teacherTo)
+                .append(startTime, that.startTime)
+                .append(endTime, that.endTime).isEquals();
     }
 
     /**
@@ -448,7 +506,9 @@ public class Substitution implements Cloneable {
                 .append(getDesc(), that.getDesc())
                 .append(color, that.color)
                 .append(substitutionFrom, that.substitutionFrom)
-                .append(teacherTo, that.teacherTo).isEquals();
+                .append(teacherTo, that.teacherTo)
+                .append(startTime, that.startTime)
+                .append(endTime, that.endTime).isEquals();
     }
 
     /**
@@ -477,7 +537,9 @@ public class Substitution implements Cloneable {
                 .append(getDesc(), that.getDesc())
                 .append(color, that.color)
                 .append(substitutionFrom, that.substitutionFrom)
-                .append(teacherTo, that.teacherTo).isEquals();
+                .append(teacherTo, that.teacherTo)
+                .append(startTime, that.startTime)
+                .append(endTime, that.endTime).isEquals();
     }
 
     /**
@@ -507,7 +569,9 @@ public class Substitution implements Cloneable {
                 .append(getDesc(), that.getDesc())
                 .append(color, that.color)
                 .append(substitutionFrom, that.substitutionFrom)
-                .append(teacherTo, that.teacherTo).isEquals();
+                .append(teacherTo, that.teacherTo)
+                .append(startTime, that.startTime)
+                .append(endTime, that.endTime).isEquals();
     }
 
     @Override
@@ -530,7 +594,9 @@ public class Substitution implements Cloneable {
                 .append(getDesc(), that.getDesc())
                 .append(color, that.color)
                 .append(substitutionFrom, that.substitutionFrom)
-                .append(teacherTo, that.teacherTo).isEquals();
+                .append(teacherTo, that.teacherTo)
+                .append(startTime, that.startTime)
+                .append(endTime, that.endTime).isEquals();
     }
 
     @Override
@@ -548,7 +614,9 @@ public class Substitution implements Cloneable {
                 .append(desc)
                 .append(color)
                 .append(substitutionFrom)
-                .append(teacherTo).toHashCode();
+                .append(teacherTo)
+                .append(startTime)
+                .append(endTime).toHashCode();
     }
 
     @Override
@@ -564,17 +632,33 @@ public class Substitution implements Cloneable {
      * @return a string representation of this substitution
      */
     public String toString(SubstitutionSchedule.Type type) {
+        String timeRange = formatTimeRange();
+        String timePrefix = timeRange != null ? timeRange + " " : "";
         switch (type) {
             case STUDENT:
-                return lesson + " " + getColor() + " " + classes.toString() + " " + getType() + " " + getText();
+                return timePrefix + lesson + " " + getColor() + " " + classes.toString() + " " + getType() + " " + getText();
             case TEACHER:
-                return lesson + " " + getColor() + " " + getPreviousAndCurrentTeacherText() + " " + getType() + " " + getTeacherText() +
+                return timePrefix + lesson + " " + getColor() + " " + getPreviousAndCurrentTeacherText() + " " + getType() + " " + getTeacherText() +
                         " (" +
                         (substitutionFrom != null ? substitutionFrom : "") + "/" +
                         (teacherTo != null ? teacherTo : "") + ")";
             default:
                 return null;
         }
+    }
+
+    /**
+     * Formats the optional start and end time for the debug output, to be placed at the very start of the line.
+     * Omitted entirely when both times are unset, so sources without explicit lesson times keep the previous output.
+     * A missing side is shown as {@code ?}.
+     *
+     * @return e.g. {@code "08:00-08:45"}, {@code "08:00-?"}, {@code "?-08:45"}, or {@code null} when neither time is set
+     */
+    private String formatTimeRange() {
+        if (startTime == null && endTime == null) {
+            return null;
+        }
+        return (startTime != null ? startTime : "?") + "-" + (endTime != null ? endTime : "?");
     }
 
     public Substitution clone() throws CloneNotSupportedException {

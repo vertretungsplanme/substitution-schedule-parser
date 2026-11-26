@@ -28,6 +28,15 @@ it themselves. See the README for migration hints.
 - All instants and the notion of "today" are now interpreted in `Europe/Berlin` instead of the
   JVM default time zone (`TimeZones.BERLIN`). On JVMs running in another zone, date results can
   shift by up to one day.
+- `Substitution.toString(...)` prefixes the output with the time range (e.g. `08:00-08:45`, `?`
+  for a missing side) when a time is set. Lines of substitutions without a time are unchanged.
+- `SubstitutionScheduleDay.toString(...)` orders the substitutions by start time when the source
+  provides one; substitutions without a time come last, keeping the previous lesson order. When
+  no start time is available, the previous lesson order applies unchanged. This affects the
+  debug/console output only: substitutions are still delivered as an unordered set, and consumers
+  that order them themselves are unaffected.
+- The TK-Planung parser now fills `Substitution.startTime`/`endTime` from the API's `startTime`/
+  `endTime` fields.
 
 ### Fixed
 - Unparseable dates without a year no longer abort parsing with an exception; affected values
@@ -38,3 +47,14 @@ it themselves. See the README for migration hints.
 - `SubstitutionSchedule.setLastChangeFromInstant(Instant)` and
   `SubstitutionSchedule.setLastChangeFromDate(Date)` as migration helpers for consumers whose
   sources provide an instant or a `java.util.Date`.
+- `Substitution.getStartTime()`/`setStartTime(String)` and `Substitution.getEndTime()`/
+  `setEndTime(String)`: the optional start and end time of a substitution, as a free-form string
+  (e.g. `08:00`), `null` when the source provides no explicit lesson times. Serializers that
+  follow the bean convention (Jackson, the Mongo POJO codec) pick the properties up
+  automatically, and consumers that do not know them ignore them.
+  The times are part of `equals`/`hashCode`/the `equalsExcluding*` methods, so a change of the time
+  alone is detected by equality and substitutions that differ only in their times are no longer
+  merged. Migration note for consumers that compare schedules: when a source starts delivering
+  times, the substitutions of the previously stored schedule (without a time) compare as edited —
+  the first update after such a change reports every substitution of the affected schedules as
+  changed. See the `Substitution` javadoc.
