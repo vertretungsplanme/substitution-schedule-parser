@@ -13,8 +13,11 @@ import me.vertretungsplan.objects.SubstitutionScheduleDay;
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.Set;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class DiffTest {
@@ -51,5 +54,22 @@ public class DiffTest {
 
         SubstitutionScheduleDayDiff dayDiff = SubstitutionScheduleDayDiff.compare(d1, d2);
         assertTrue(!dayDiff.isNotEmpty());
+    }
+
+    @Test
+    public void filterByTeacherIsCaseInsensitive() {
+        Substitution oldSubstitution = new Substitution();
+        oldSubstitution.setTeachers(new HashSet<>(Arrays.asList("MÜ")));
+
+        Substitution newSubstitution = new Substitution();
+        newSubstitution.setTeachers(new HashSet<>(Arrays.asList("MÜ")));
+
+        SubstitutionDiff diff = new SubstitutionDiff();
+        diff.setOldSubstitution(oldSubstitution);
+        diff.setNewSubstitution(newSubstitution);
+
+        Set<SubstitutionDiff> diffs = new HashSet<>(Collections.singleton(diff));
+
+        assertEquals(1, SubstitutionScheduleDiff.filterByTeacher("mü", diffs).size());
     }
 }

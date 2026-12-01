@@ -125,6 +125,8 @@ public class SubstitutionSchedule implements Cloneable {
     /**
      * Filter a set of substitutions by teacher
      *
+     * <p>The teacher name/abbreviation is matched case-insensitively, so that e.g. "MÜ" also matches "mü".</p>
+     *
      * @param teacher       a teacher's name/abbreviation
      * @param substitutions a set of {@link Substitution}s
      * @return the substitutions from the set that apply to the specified teacher
@@ -133,12 +135,27 @@ public class SubstitutionSchedule implements Cloneable {
         if (teacher == null) return substitutions;
         Set<Substitution> teacherSubstitutions = new HashSet<>();
         for (Substitution substitution : substitutions) {
-            if (substitution.getTeachers().contains(teacher)
-                    || substitution.getPreviousTeachers().contains(teacher)) {
+            if (containsIgnoreCase(substitution.getTeachers(), teacher)
+                    || containsIgnoreCase(substitution.getPreviousTeachers(), teacher)) {
                 teacherSubstitutions.add(substitution);
             }
         }
         return teacherSubstitutions;
+    }
+
+    /**
+     * Check whether a set of names contains the given value, ignoring case.
+     *
+     * @param names the set of names to search
+     * @param value the value to look for
+     * @return true if the set contains a name equal to the value, ignoring case
+     */
+    private static boolean containsIgnoreCase(Set<String> names, String value) {
+        if (names == null) return false;
+        for (String name : names) {
+            if (name != null && name.equalsIgnoreCase(value)) return true;
+        }
+        return false;
     }
 
     /**

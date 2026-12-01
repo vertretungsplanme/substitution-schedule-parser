@@ -115,14 +115,29 @@ public class SubstitutionScheduleDiff implements Cloneable {
         if (teacher == null) return substitutions;
         Set<SubstitutionDiff> teacherSubstitutions = new HashSet<>();
         for (SubstitutionDiff substitution : substitutions) {
-            if (substitution.getOldSubstitution().getTeachers().contains(teacher)
-                    || substitution.getOldSubstitution().getPreviousTeachers().contains(teacher)
-                    || substitution.getNewSubstitution().getTeachers().contains(teacher)
-                    || substitution.getNewSubstitution().getPreviousTeachers().contains(teacher)) {
+            if (containsIgnoreCase(substitution.getOldSubstitution().getTeachers(), teacher)
+                    || containsIgnoreCase(substitution.getOldSubstitution().getPreviousTeachers(), teacher)
+                    || containsIgnoreCase(substitution.getNewSubstitution().getTeachers(), teacher)
+                    || containsIgnoreCase(substitution.getNewSubstitution().getPreviousTeachers(), teacher)) {
                 teacherSubstitutions.add(substitution);
             }
         }
         return teacherSubstitutions;
+    }
+
+    /**
+     * Check whether a set of names contains the given value, ignoring case.
+     *
+     * @param names the set of names to search
+     * @param value the value to look for
+     * @return true if the set contains a name equal to the value, ignoring case
+     */
+    private static boolean containsIgnoreCase(Set<String> names, String value) {
+        if (names == null) return false;
+        for (String name : names) {
+            if (name != null && name.equalsIgnoreCase(value)) return true;
+        }
+        return false;
     }
 
     /**

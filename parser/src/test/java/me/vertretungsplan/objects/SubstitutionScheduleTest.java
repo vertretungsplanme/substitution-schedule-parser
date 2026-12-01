@@ -12,10 +12,15 @@ import org.junit.Test;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public class SubstitutionScheduleTest {
 
@@ -58,5 +63,32 @@ public class SubstitutionScheduleTest {
         schedule.setLastChangeString("Datum unbekannt");
 
         assertEquals("Datum unbekannt", schedule.getLastChangeString());
+    }
+
+    @Test
+    public void filterByTeacherIsCaseInsensitive() {
+        Substitution substitution = new Substitution();
+        substitution.setTeachers(new HashSet<>(Arrays.asList("MÜ")));
+        Set<Substitution> substitutions = new HashSet<>(Collections.singleton(substitution));
+
+        assertTrue(SubstitutionSchedule.filterByTeacher("mü", substitutions).contains(substitution));
+        assertTrue(SubstitutionSchedule.filterByTeacher("MÜ", substitutions).contains(substitution));
+    }
+
+    @Test
+    public void filteredByTeacherAndExcludedSubjectIsCaseInsensitive() {
+        Substitution substitution = new Substitution();
+        substitution.setTeachers(new HashSet<>(Arrays.asList("MÜ")));
+
+        SubstitutionScheduleDay day = new SubstitutionScheduleDay();
+        day.addSubstitution(substitution);
+
+        SubstitutionSchedule schedule = new SubstitutionSchedule();
+        schedule.addDay(day);
+
+        SubstitutionSchedule filtered =
+                schedule.filteredByTeacherAndExcludedSubject("mü", Collections.<String>emptySet());
+
+        assertEquals(1, filtered.getDays().get(0).getSubstitutions().size());
     }
 }
