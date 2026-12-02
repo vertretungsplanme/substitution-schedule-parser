@@ -37,6 +37,24 @@ public class SubstitutionTextUtils {
         return formatOutput(subjectAndClass, room, desc);
     }
 
+    /**
+     * "08:00 bis 08:45" from the optional lesson times, only the set side when just one is set, and
+     * null when neither is set. The display format is owned here, so every consumer shows the same
+     * text and none of them has to know the raw values.
+     */
+    public static String getTimeText(Substitution substitution) {
+        boolean hasStart = hasData(substitution.getStartTime());
+        boolean hasEnd = hasData(substitution.getEndTime());
+        if (hasStart && hasEnd) {
+            return substitution.getStartTime().trim() + " bis " + substitution.getEndTime().trim();
+        } else if (hasStart) {
+            return substitution.getStartTime().trim();
+        } else if (hasEnd) {
+            return substitution.getEndTime().trim();
+        }
+        return null;
+    }
+
     public static String getTeachers(Substitution substitution) {
         if (hasData(substitution.getTeacher()) && hasData(substitution.getPreviousTeacher()) && !substitution
                 .getTeacher().equals(substitution.getPreviousTeacher())) {
