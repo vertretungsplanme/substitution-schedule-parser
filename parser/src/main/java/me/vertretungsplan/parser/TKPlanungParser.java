@@ -131,8 +131,8 @@ public class TKPlanungParser extends BaseParser {
                 substitution.setDesc(change.optString("description"));
             }
 
-            substitution.setStartTime(change.getString("startTime"));
-            substitution.setEndTime(change.getString("endTime"));
+            substitution.setStartTime(parseTime(change.getString("startTime")));
+            substitution.setEndTime(parseTime(change.getString("endTime")));
 
             substitutionScheduleDay.addSubstitution(substitution);
             substitutionSchedule.addDay(substitutionScheduleDay);
@@ -177,6 +177,15 @@ public class TKPlanungParser extends BaseParser {
         substitutionSchedule.setWebsite(website);
 
         return substitutionSchedule;
+    }
+
+    private String parseTime(String time)  {
+        String[] parts = time.split(":");
+
+        if (parts.length == 3) {
+            return parts[0] + ":" + parts[1];
+        }
+        return time;
     }
 
     /**

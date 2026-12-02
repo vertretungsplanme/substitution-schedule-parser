@@ -45,14 +45,21 @@ public class SubstitutionTextUtils {
     public static String getTimeText(Substitution substitution) {
         boolean hasStart = hasData(substitution.getStartTime());
         boolean hasEnd = hasData(substitution.getEndTime());
+
         if (hasStart && hasEnd) {
-            return substitution.getStartTime().trim() + " bis " + substitution.getEndTime().trim();
+            return substitution.getStartTime() + " bis " + addUhr(substitution.getEndTime());
         } else if (hasStart) {
-            return substitution.getStartTime().trim();
+            return addUhr(substitution.getStartTime());
         } else if (hasEnd) {
-            return substitution.getEndTime().trim();
+            return addUhr(substitution.getEndTime());
         }
+
         return null;
+    }
+
+    private static String addUhr(String time) {
+        String trimmed = time.trim();
+        return trimmed.toLowerCase().contains("uhr") ? trimmed : trimmed + " Uhr";
     }
 
     public static String getTeachers(Substitution substitution) {
