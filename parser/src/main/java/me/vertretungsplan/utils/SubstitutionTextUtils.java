@@ -38,16 +38,16 @@ public class SubstitutionTextUtils {
     }
 
     /**
-     * "08:00 bis 08:45" from the optional lesson times, only the set side when just one is set, and
-     * null when neither is set. The display format is owned here, so every consumer shows the same
-     * text and none of them has to know the raw values.
+     * "08:00 bis 08:45 Uhr" from the optional lesson times, only the set side when just one is set,
+     * and null when neither is set. The display format is owned here, so every consumer shows the
+     * same text and none of them has to know the raw values.
      */
     public static String getTimeText(Substitution substitution) {
         boolean hasStart = hasData(substitution.getStartTime());
         boolean hasEnd = hasData(substitution.getEndTime());
 
         if (hasStart && hasEnd) {
-            return substitution.getStartTime() + " bis " + addUhr(substitution.getEndTime());
+            return substitution.getStartTime().trim() + " bis " + addUhr(substitution.getEndTime());
         } else if (hasStart) {
             return addUhr(substitution.getStartTime());
         } else if (hasEnd) {
