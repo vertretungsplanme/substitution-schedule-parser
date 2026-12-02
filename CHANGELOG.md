@@ -58,4 +58,4 @@ it themselves. See the README for migration hints.
   times, the substitutions of the previously stored schedule (without a time) compare as edited —
   the first update after such a change reports every substitution of the affected schedules as
   changed. See the `Substitution` javadoc.
-- `Substitution.getTimeText()`: a ready-to-display lesson time (`08:00 bis 08:45`), built from the optional start/end time — only the set side when just one is set, `null` when neither is. The display format (the separator, later a "Uhr") lives here, so apps, widgets and the server show the same text and none of them has to know the raw values.
+- `Substitution.getTimeText()`: a ready-to-display lesson time (`08:00 bis 08:45 Uhr`), built from the optional start/end time — only the set side when just one is set, `null` when neither is. The display format (the separator and the "Uhr" suffix) lives here, so apps, widgets and the server show the same text and none of them has to know the raw values.

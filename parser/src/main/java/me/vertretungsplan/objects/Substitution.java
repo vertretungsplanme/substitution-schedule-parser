@@ -452,12 +452,12 @@ public class Substitution implements Cloneable {
     }
 
     /**
-     * A ready-to-display string for the lesson time, e.g. {@code "08:00 bis 08:45"}.
+     * A ready-to-display string for the lesson time, e.g. {@code "08:00 bis 08:45 Uhr"}.
      *
      * Built from {@link #getStartTime()}/{@link #getEndTime()}, only the side that is set when just
-     * one is, and {@code null} when neither is. The format (the separator, a later "Uhr") is owned
-     * here, so every consumer - apps, widgets, server - shows the same text and none of them has to
-     * know the raw values.
+     * one is, and {@code null} when neither is. The format (the separator and the "Uhr" suffix) is
+     * owned here, so every consumer - apps, widgets, server - shows the same text and none of them
+     * has to know the raw values.
      *
      * @return the display text, or null when the source provides no explicit lesson times
      */

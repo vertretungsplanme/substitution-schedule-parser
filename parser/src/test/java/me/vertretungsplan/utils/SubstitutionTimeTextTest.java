@@ -29,13 +29,13 @@ public class SubstitutionTimeTextTest {
 
     @Test
     public void joinsBothTimes() {
-        assertEquals("08:00 bis 08:45", withTimes("08:00", "08:45").getTimeText());
+        assertEquals("08:00 bis 08:45 Uhr", withTimes("08:00", "08:45").getTimeText());
     }
 
     @Test
     public void showsTheSingleSide() {
-        assertEquals("08:00", withTimes("08:00", null).getTimeText());
-        assertEquals("08:45", withTimes(null, "08:45").getTimeText());
+        assertEquals("08:00 Uhr", withTimes("08:00", null).getTimeText());
+        assertEquals("08:45 Uhr", withTimes(null, "08:45").getTimeText());
     }
 
     @Test
@@ -47,16 +47,22 @@ public class SubstitutionTimeTextTest {
     public void blankAndPlaceholderCountAsMissing() {
         assertNull(withTimes("", " ").getTimeText());
         assertNull(withTimes("---", "---").getTimeText());
-        assertEquals("08:00", withTimes("08:00", "---").getTimeText());
+        assertEquals("08:00 Uhr", withTimes("08:00", "---").getTimeText());
     }
 
     @Test
     public void trimsTheValues() {
-        assertEquals("08:00 bis 08:45", withTimes(" 08:00 ", " 08:45 ").getTimeText());
+        assertEquals("08:00 bis 08:45 Uhr", withTimes(" 08:00 ", " 08:45 ").getTimeText());
     }
 
     @Test
     public void startTimeWithoutZeroPadding() {
-        assertEquals("1:00 bis 10:00", withTimes("1:00", "10:00").getTimeText());
+        assertEquals("1:00 bis 10:00 Uhr", withTimes("1:00", "10:00").getTimeText());
+    }
+
+    @Test
+    public void doesNotDoubleTheUhrSuffix() {
+        assertEquals("08:00 Uhr bis 08:45 Uhr", withTimes("08:00 Uhr", "08:45 Uhr").getTimeText());
+        assertEquals("08:00 Uhr", withTimes(null, "08:00 Uhr").getTimeText());
     }
 }
