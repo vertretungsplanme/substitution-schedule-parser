@@ -124,9 +124,29 @@ public abstract class BaseParser implements SubstitutionScheduleParser {
         }
     }
 
-    @NotNull
-    private SSLConnectionSocketFactory getSslConnectionSocketFactory(SubstitutionScheduleData scheduleData)
-            throws IOException, GeneralSecurityException, JSONException {
+    /**
+     * SSL context shared by all parser instances. Building it parses the whole bundled trust store with
+     * BouncyCastle and initializes two trust managers, which is far too expensive to repeat for every parser
+     * (servers create parsers per request and per schedule). The trust material never changes at runtime and
+     * {@link SSLContext} is thread-safe, so it is created once, lazily.
+     */
+    private static volatile SSLContext sharedSslContext;
+
+    static SSLContext getSharedSslContext() throws IOException, GeneralSecurityException {
+        SSLContext context = sharedSslContext;
+        if (context == null) {
+            synchronized (BaseParser.class) {
+                context = sharedSslContext;
+                if (context == null) {
+                    context = createSslContext();
+                    sharedSslContext = context;
+                }
+            }
+        }
+        return context;
+    }
+
+    private static SSLContext createSslContext() throws IOException, GeneralSecurityException {
         KeyStore ks = loadKeyStore();
         MultiTrustManager multiTrustManager = new MultiTrustManager();
         multiTrustManager.addTrustManager(getDefaultTrustManager());
@@ -135,6 +155,13 @@ public abstract class BaseParser implements SubstitutionScheduleParser {
         TrustManager[] trustManagers = new TrustManager[]{multiTrustManager};
         SSLContext sslContext = SSLContext.getInstance("TLS");
         sslContext.init(null, trustManagers, null);
+        return sslContext;
+    }
+
+    @NotNull
+    private SSLConnectionSocketFactory getSslConnectionSocketFactory(SubstitutionScheduleData scheduleData)
+            throws IOException, GeneralSecurityException, JSONException {
+        SSLContext sslContext = getSharedSslContext();
         final HostnameVerifier hostnameVerifier;
 
         if (scheduleData.getData() != null && scheduleData.getData().has(PARAM_SSL_HOSTNAME)) {
@@ -484,13 +511,13 @@ public abstract class BaseParser implements SubstitutionScheduleParser {
         }
     }
 
-    private KeyStore loadKeyStore() throws KeyStoreException,
+    private static KeyStore loadKeyStore() throws KeyStoreException,
             NoSuchAlgorithmException, CertificateException, IOException {
         Security.addProvider(new BouncyCastleProvider());
         InputStream is = null;
         try {
             KeyStore ks = KeyStore.getInstance("BKS");
-            is = getClass().getClassLoader().getResourceAsStream(
+            is = BaseParser.class.getClassLoader().getResourceAsStream(
                     "trustStore.bks");
             if (is == null) {
                 throw new RuntimeException();

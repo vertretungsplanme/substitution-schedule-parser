@@ -41,6 +41,9 @@ it themselves. See the README for migration hints.
 ### Fixed
 - Unparseable dates without a year no longer abort parsing with an exception; affected values
   are reported as `null` instead.
+- Creating a parser no longer loads the bundled trust store and builds a new SSL context each
+  time. All parsers now share one lazily created `SSLContext`; servers that create many parsers
+  ran out of heap ("GC overhead limit exceeded") because of this.
 
 ### Added
 - `TimeZones.BERLIN`, the zone this library works in.
